@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <meta name="theme-color" content="#e9e5dc" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Alternative Perspectives · Demo 1</title>
+  </head>
+  <body>
+    <canvas id="game" aria-label="An enclosed room and hallway seen through ten perspective comic panels. Tap floors or objects only in a panel showing the character. Scroll or drag to pan. Pinch to zoom." tabindex="0"></canvas>
+    <nav aria-label="Canvas controls">
+      <button id="home" aria-label="Fit all panels" title="Fit all panels">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><path d="m8 8 8 1-1 7-7-1Z"/></svg>
+      </button>
+      <button id="reset" aria-label="Restart the room" title="Restart the room">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+      </button>
+    </nav>
+    <div id="loading" aria-label="Loading room"><i></i><i></i><i></i></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
