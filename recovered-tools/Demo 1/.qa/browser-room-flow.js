@@ -1,0 +1,43 @@
+async (page) => {
+  const p=page.context().browser().contexts()[1].pages()[0];
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('console',m=>{if(m.type()==='error'||m.type()==='warning')errors.push(m.text());});
+  await p.reload();
+  await p.waitForFunction(()=>window.__demo);
+  await p.getByRole('button',{name:'Fit all panels'}).click();
+  await p.waitForFunction(()=>Math.abs(window.__demo.snapshot().board.scale-890/1734)<.0001);
+  const click=async(id,xyz,type)=>{
+    const q=await p.evaluate(([id,xyz])=>window.__demo.project(id,xyz),[id,xyz]);
+    const h=await p.evaluate(q=>window.__demo.inspectHit(q.x,q.y),q);
+    if(!q.inPanel||!q.inViewport||type&&h?.type!==type)throw Error(JSON.stringify({id,q,h,expected:type}));
+    await p.mouse.click(q.x,q.y);return h;
+  };
+  const idle=()=>p.waitForFunction(()=>!window.__demo.snapshot().walking&&window.__demo.snapshot().pathLength===0,{},{timeout:12000});
+  const empty=await click('window',[-2.8,1.12,-2.25]);
+  let snapshot=await p.evaluate(()=>window.__demo.snapshot());
+  if(snapshot.walking||snapshot.interactions||!empty.reason)throw Error('An empty panel accepted a command');
+  await click('living',[-2,0,-1.5],'floor');await idle();
+  await click('window',[-2.8,1.12,-2.25],'key');await p.waitForFunction(()=>window.__demo.snapshot().key);
+  await click('sofa',[3.35,.75,.65],'chest');await p.waitForFunction(()=>window.__demo.snapshot().chestOpen,{},{timeout:12000});
+  await click('sofa',[3.35,.4,1],'chest');await p.waitForFunction(()=>window.__demo.snapshot().flower);
+  await click('sofa',[.984,1.5,-3.108],'door');
+  await p.waitForFunction(()=>!window.__demo.snapshot().doorOpen&&window.__demo.snapshot().doorAngle>-.01,{},{timeout:10000});
+  const closed=await p.evaluate(()=>window.__demo.route([2,0,-8]));
+  if(closed.length)throw Error('A route crossed the shared closed door');
+  await click('sofa',[2,1.5,-3.9],'door');await p.waitForFunction(()=>window.__demo.snapshot().doorAngle<-1.65);
+  await click('sofa',[2,0,-2.5],'floor');await idle();
+  await click('threshold',[2,0,-5.5],'floor');await idle();
+  await click('hall-near',[2,0,-8],'floor');await idle();
+  await click('hall-reverse',[2,0,-10],'floor');await idle();
+  await click('hall-long',[2,0,-22.5],'floor');await idle();
+  await click('reading',[0,0,-23],'floor');await idle();
+  snapshot=await p.evaluate(()=>window.__demo.snapshot());
+  if(snapshot.position[2]>-22.7||Math.abs(snapshot.position[0])>.25)throw Error('Did not reach reading room');
+  const occludedProjection=await p.evaluate(()=>window.__demo.project('hall-long',[0,.85,-23]));
+  const occluded=await click('hall-long',[2,0,-14]);
+  const end=await p.evaluate(()=>window.__demo.snapshot());
+  if(occluded.type||end.walking||JSON.stringify(end.position)!==JSON.stringify(snapshot.position))throw Error('A wall-occluded character accepted a command');
+  await p.screenshot({path:'/Users/kihaahn/code/000376-alternative-perspectives/Demo 1/.qa/enclosed-journey.png'});
+  return {emptyPanel:empty.reason,key:end.key,flower:end.flower,closedDoorRoute:closed.length,endPosition:end.position,endViews:end.views.filter(v=>v.hasCharacter).map(v=>v.id),occludedCharacterIsInFrustum:occludedProjection.inPanel,occludedPanel:occluded.reason,errors};
+}
